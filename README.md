@@ -28,3 +28,14 @@
 - Vue 3
 - ASP.NET Core
 - PostgreSQL
+
+## ЛР3. Vue: каркас и экраны
+
+### Запуск frontend
+
+Для запуска клиентского приложения необходимо выполнить команды:
+
+```bash
+cd frontend
+npm install
+npm run dev
