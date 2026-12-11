@@ -54,3 +54,32 @@
 ## Проверка третьей нормальной формы (3НФ)
 
 Название вида печатного изделия хранится в таблице `ProductType` один раз. В таблице `PrintOrder` хранится только внешний ключ `productTypeId`, который ссылается на соответствующую запись справочника. При изменении названия вида изделия достаточно изменить одну запись в `ProductType`. Это исключает дублирование названий в заказах и соответствует принципу третьей нормальной формы.
+
+erDiagram
+    PRODUCT_TYPE ||--o{ PRINT_ORDER : "вид изделия"
+    USER ||--o{ PRINT_ORDER : "создает"
+    USER o|--o{ PRINT_ORDER : "назначается"
+
+    PRODUCT_TYPE {
+        int id PK
+        varchar name
+    }
+
+    USER {
+        int id PK
+        varchar name
+        varchar login
+        varchar role
+    }
+
+    PRINT_ORDER {
+        int id PK
+        int number
+        varchar title
+        varchar description
+        varchar status
+        int productTypeId FK
+        int createdByUserId FK
+        int assigneeUserId FK
+    }
+
