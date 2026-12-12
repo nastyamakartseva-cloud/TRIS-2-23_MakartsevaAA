@@ -5,11 +5,7 @@
     <form @submit.prevent="onCreate">
       <div class="form-group">
         <label for="title">Название заказа:</label>
-        <input
-          id="title"
-          v-model="form.title"
-          type="text"
-        />
+        <input id="title" v-model="form.title" type="text" />
         <p v-if="errors.title" class="error">
           {{ errors.title }}
         </p>
@@ -17,10 +13,7 @@
 
       <div class="form-group">
         <label for="productTypeId">Вид печатного изделия:</label>
-        <select
-          id="productTypeId"
-          v-model.number="form.productTypeId"
-        >
+        <select id="productTypeId" v-model.number="form.productTypeId">
           <option :value="1">Буклеты</option>
           <option :value="2">Визитки</option>
         </select>
@@ -31,16 +24,24 @@
 
       <div class="form-group">
         <label for="description">Описание:</label>
-        <textarea
-          id="description"
-          v-model="form.description"
-        ></textarea>
+        <textarea id="description" v-model="form.description"></textarea>
         <p v-if="errors.description" class="error">
           {{ errors.description }}
         </p>
       </div>
 
-      <button type="submit">Создать заказ</button>
+      <label class="test-option">
+        <input v-model="force500" type="checkbox" />
+        Проверить ошибку сервера 500 (тест)
+      </label>
+
+      <p v-if="errorMessage" class="error">
+        {{ errorMessage }}
+      </p>
+
+      <button type="submit" :disabled="isSubmitting">
+        {{ isSubmitting ? 'Создаём…' : 'Создать заказ' }}
+      </button>
     </form>
   </main>
 </template>
@@ -48,7 +49,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { addItem } from '../ticketsStore.js'
+import { createTicket } from '../api/tickets.js'
 
 const router = useRouter()
 
@@ -64,10 +65,17 @@ const errors = ref({
   description: ''
 })
 
-function onCreate() {
+const isSubmitting = ref(false)
+const errorMessage = ref('')
+const force500 = ref(false)
+
+async function onCreate() {
+  if (isSubmitting.value) return
+
   errors.value.title = ''
   errors.value.productTypeId = ''
   errors.value.description = ''
+  errorMessage.value = ''
 
   const title = form.value.title.trim()
   const description = form.value.description.trim()
@@ -95,17 +103,28 @@ function onCreate() {
     return
   }
 
-  addItem({
-    title,
-    productTypeId: form.value.productTypeId,
-    description
-  })
+  isSubmitting.value = true
 
-  form.value.title = ''
-  form.value.productTypeId = 1
-  form.value.description = ''
+  try {
+    await createTicket({
+      title,
+      productTypeId: form.value.productTypeId,
+      description,
+      force500: force500.value
+    })
 
-  router.push('/')
+    router.push('/')
+  } catch (error) {
+    if (error.status === 400) {
+      errorMessage.value = 'Проверьте поля.'
+    } else if (error.status === 500) {
+      errorMessage.value = 'Сервер не смог обработать запрос.'
+    } else {
+      errorMessage.value = 'Нет связи с сервером.'
+    }
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -140,8 +159,18 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .error {
   color: red;
   margin-top: 5px;
+}
+
+.test-option {
+  display: block;
+  margin: 15px 0;
 }
 </style>
