@@ -1,4 +1,25 @@
+# Vue
 node_modules/
 dist/
-.DS_Store
 .env
+
+# ASP.NET Core
+**/bin/
+**/obj/
+
+# Локальные сертификаты
+*.pfx
+*.pem
+
+# Секреты и пароли
+secrets.json
+appsettings.Local.json
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Системные файлы
+.DS_Store
