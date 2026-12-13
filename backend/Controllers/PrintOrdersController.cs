@@ -20,19 +20,17 @@ public class PrintOrdersController : ControllerBase
         _logger = logger;
     }
 
-    // Получение списка заказов
     [HttpGet]
-    public ActionResult<List<PrintOrderResponse>> GetAll()
+    public async Task<ActionResult<List<PrintOrderResponse>>> GetAll()
     {
-        var orders = _service.GetAll();
+        var orders = await _service.GetAll();
         return Ok(orders.Select(ToResponse).ToList());
     }
 
-    // Получение одного заказа
     [HttpGet("{id}")]
-    public ActionResult<PrintOrderResponse> GetById(int id)
+    public async Task<ActionResult<PrintOrderResponse>> GetById(int id)
     {
-        var order = _service.GetById(id);
+        var order = await _service.GetById(id);
 
         if (order == null)
             return NotFound();
@@ -40,14 +38,13 @@ public class PrintOrdersController : ControllerBase
         return Ok(ToResponse(order));
     }
 
-    // Создание заказа
     [HttpPost]
-    public ActionResult<PrintOrderResponse> Create(
+    public async Task<ActionResult<PrintOrderResponse>> Create(
         CreatePrintOrderRequest request)
     {
         try
         {
-            var order = _service.Create(
+            var order = await _service.Create(
                 request.Title,
                 request.ProductTypeId,
                 request.Description);
@@ -73,39 +70,34 @@ public class PrintOrdersController : ControllerBase
         }
     }
 
-    // Назначение исполнителя
     [HttpPatch("{id}/assignee")]
-    public ActionResult<PrintOrderResponse> Assign(
+    public async Task<ActionResult<PrintOrderResponse>> Assign(
         int id,
         AssignPrintOrderRequest request)
     {
-        var order = _service.GetById(id);
+        var success = await _service.Assign(id, request.AssigneeUserId);
 
-        if (order == null)
+        if (!success)
             return NotFound();
 
-        _service.Assign(id, request.AssigneeUserId);
+        var order = await _service.GetById(id);
 
-        return Ok(ToResponse(order));
+        return Ok(ToResponse(order!));
     }
 
-    // Изменение статуса
     [HttpPatch("{id}/status")]
-    public ActionResult<PrintOrderResponse> ChangeStatus(
+    public async Task<ActionResult<PrintOrderResponse>> ChangeStatus(
         int id,
         ChangePrintOrderStatusRequest request)
     {
-        var order = _service.GetById(id);
+        var order = await _service.GetById(id);
 
         if (order == null)
             return NotFound();
 
         var allowedStatuses = new[]
         {
-            "New",
-            "InProgress",
-            "Closed",
-            "Cancelled"
+            "New", "InProgress", "Closed", "Cancelled"
         };
 
         if (!allowedStatuses.Contains(request.Status))
@@ -114,15 +106,17 @@ public class PrintOrdersController : ControllerBase
         if (request.Status == "InProgress" &&
             order.AssigneeUserId == null)
         {
-            return Conflict("Нельзя начать работу без назначенного исполнителя.");
+            return Conflict(
+                "Нельзя начать работу без назначенного исполнителя.");
         }
 
-        _service.ChangeStatus(id, request.Status);
+        await _service.ChangeStatus(id, request.Status);
 
-        return Ok(ToResponse(order));
+        order = await _service.GetById(id);
+
+        return Ok(ToResponse(order!));
     }
 
-    // Преобразование модели в DTO ответа
     private static PrintOrderResponse ToResponse(PrintOrder order)
     {
         return new PrintOrderResponse

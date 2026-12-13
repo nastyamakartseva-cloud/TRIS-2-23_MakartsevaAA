@@ -1,16 +1,13 @@
+
 using backend.Models;
 
 namespace backend.Services;
 
 public interface IPrintOrderService
 {
-    List<PrintOrder> GetAll();
-
-    PrintOrder? GetById(int id);
-
-    PrintOrder Create(string title, int productTypeId, string description);
-
-    bool Assign(int id, int assigneeUserId);
-
-    bool ChangeStatus(int id, string status);
+    Task<List<PrintOrder>> GetAll();
+    Task<PrintOrder?> GetById(int id);
+    Task<PrintOrder> Create(string title, int productTypeId, string description);
+    Task<bool> Assign(int id, int assigneeUserId);
+    Task<bool> ChangeStatus(int id, string status);
 }

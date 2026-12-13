@@ -1,61 +1,73 @@
+using backend.Data;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services;
 
 public class PrintOrderService : IPrintOrderService
 {
-    private readonly List<PrintOrder> _orders = new();
-    private int _nextId = 1;
-    private int _nextNumber = 1001;
+    private readonly AppDbContext _context;
 
-    // Получение всех заказов
-    public List<PrintOrder> GetAll()
+    public PrintOrderService(AppDbContext context)
     {
-        return _orders;
+        _context = context;
     }
 
-    // Получение одного заказа
-    public PrintOrder? GetById(int id)
+    public async Task<List<PrintOrder>> GetAll()
     {
-        return _orders.FirstOrDefault(x => x.Id == id);
+        return await _context.PrintOrders
+            .OrderBy(x => x.Number)
+            .ToListAsync();
     }
 
-    // Создание заказа
-    public PrintOrder Create(string title, int productTypeId, string description)
+    public async Task<PrintOrder?> GetById(int id)
     {
+        return await _context.PrintOrders
+            .FirstOrDefaultAsync(x => x.Id == id);
+    }
+
+    public async Task<PrintOrder> Create(
+        string title,
+        int productTypeId,
+        string description)
+    {
+        var lastNumber = await _context.PrintOrders
+            .MaxAsync(x => (int?)x.Number) ?? 1000;
+
         var order = new PrintOrder
         {
-            Id = _nextId++,
-            Number = _nextNumber++,
+            Number = lastNumber + 1,
             Title = title,
             ProductTypeId = productTypeId,
             Description = description,
             Status = "New",
+            CreatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified),
             CreatedByUserId = 1,
             AssigneeUserId = null
         };
 
-        _orders.Add(order);
+        _context.PrintOrders.Add(order);
+        await _context.SaveChangesAsync();
 
         return order;
     }
 
-    // Назначение исполнителя
-    public bool Assign(int id, int assigneeUserId)
+    public async Task<bool> Assign(int id, int assigneeUserId)
     {
-        var order = GetById(id);
+        var order = await GetById(id);
 
         if (order == null)
             return false;
 
         order.AssigneeUserId = assigneeUserId;
+
+        await _context.SaveChangesAsync();
         return true;
     }
 
-    // Изменение статуса
-    public bool ChangeStatus(int id, string status)
+    public async Task<bool> ChangeStatus(int id, string status)
     {
-        var order = GetById(id);
+        var order = await GetById(id);
 
         if (order == null)
             return false;
@@ -64,6 +76,8 @@ public class PrintOrderService : IPrintOrderService
             return false;
 
         order.Status = status;
+
+        await _context.SaveChangesAsync();
         return true;
     }
 }

@@ -1,9 +1,19 @@
+using backend.Data;
 using backend.Services;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Подключение PostgreSQL через EF Core
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Строка подключения Default не найдена.");
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(connectionString));
 
 // Регистрация сервисов
 builder.Services.AddControllers();
-builder.Services.AddSingleton<IPrintOrderService, PrintOrderService>();
+builder.Services.AddScoped<IPrintOrderService, PrintOrderService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -35,7 +45,7 @@ app.MapGet("/info", () =>
     {
         application = "Принт-Сервис",
         environment = app.Environment.EnvironmentName,
-        version = "ЛР7"
+        version = "ЛР10"
     });
 });
 
