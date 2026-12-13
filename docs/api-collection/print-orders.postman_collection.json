@@ -1,0 +1,141 @@
+{
+  "info": {
+    "name": "Print Service API",
+    "description": "Коллекция запросов REST API для проекта «Печать тиража».",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Создание заказа",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Печать рекламных буклетов\",\n  \"productTypeId\": 2,\n  \"description\": \"Печать рекламных буклетов тиражом 300 экземпляров\"\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Статус 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set('orderId', pm.response.json().id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Получение списка заказов",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/print-orders"
+      }
+    },
+    {
+      "name": "Получение заказа по ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/print-orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "Заказ не найден",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/print-orders/999999"
+      }
+    },
+    {
+      "name": "Попытка начать работу без исполнителя",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders/{{orderId}}/status"
+      }
+    },
+    {
+      "name": "Назначение исполнителя",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders/{{orderId}}/assignee"
+      }
+    },
+    {
+      "name": "Изменение статуса",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders/{{orderId}}/status"
+      }
+    },
+    {
+      "name": "Неизвестный статус",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Waiting\"\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders/{{orderId}}/status"
+      }
+    }
+  ]
+}
