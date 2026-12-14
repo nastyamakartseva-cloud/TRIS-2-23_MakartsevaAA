@@ -1,7 +1,8 @@
+
 {
   "info": {
     "name": "Print Service API",
-    "description": "Коллекция запросов REST API для проекта «Печать тиража».",
+    "description": "Коллекция REST API с JWT-авторизацией, проверкой ролей, созданием заказов, назначением исполнителей и изменением статусов.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,13 +11,33 @@
       "value": "http://localhost:5000"
     },
     {
+      "key": "managerToken",
+      "value": ""
+    },
+    {
+      "key": "productionToken",
+      "value": ""
+    },
+    {
+      "key": "printerToken",
+      "value": ""
+    },
+    {
       "key": "orderId",
-      "value": "1"
+      "value": ""
+    },
+    {
+      "key": "unassignedOrderId",
+      "value": ""
+    },
+    {
+      "key": "printerId",
+      "value": "2"
     }
   ],
   "item": [
     {
-      "name": "Создание заказа",
+      "name": "1. Авторизация — Manager",
       "request": {
         "method": "POST",
         "header": [
@@ -27,7 +48,44 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Печать рекламных буклетов\",\n  \"productTypeId\": 2,\n  \"description\": \"Печать рекламных буклетов тиражом 300 экземпляров\"\n}"
+          "raw": "{\n  \"login\": \"manager\",\n  \"password\": \"Manager123!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Авторизация Manager — HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.collectionVariables.set('managerToken', pm.response.json().token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Создание заказа — HTTP 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Печать рекламных буклетов\",\n  \"productTypeId\": 1,\n  \"description\": \"Печать рекламных буклетов тиражом 300 экземпляров\"\n}"
         },
         "url": "{{baseUrl}}/api/print-orders"
       },
@@ -35,61 +93,172 @@
         {
           "listen": "test",
           "script": {
+            "type": "text/javascript",
             "exec": [
-              "pm.test('Статус 201 Created', function () {",
+              "pm.test('Заказ создан — HTTP 201', function () {",
               "    pm.response.to.have.status(201);",
               "});",
               "if (pm.response.code === 201) {",
               "    pm.collectionVariables.set('orderId', pm.response.json().id);",
               "}"
-            ],
-            "type": "text/javascript"
+            ]
           }
         }
       ]
     },
     {
-      "name": "Получение списка заказов",
+      "name": "3. Создание заказа с коротким названием — HTTP 400",
       "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/print-orders"
-      }
-    },
-    {
-      "name": "Получение заказа по ID",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/print-orders/{{orderId}}"
-      }
-    },
-    {
-      "name": "Заказ не найден",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/print-orders/999999"
-      }
-    },
-    {
-      "name": "Попытка начать работу без исполнителя",
-      "request": {
-        "method": "PATCH",
+        "method": "POST",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"status\": \"InProgress\"\n}"
+          "raw": "{\n  \"title\": \"Тест\",\n  \"productTypeId\": 1,\n  \"description\": \"Проверка неправильного названия заказа\"\n}"
         },
-        "url": "{{baseUrl}}/api/print-orders/{{orderId}}/status"
-      }
+        "url": "{{baseUrl}}/api/print-orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Короткое название отклонено — HTTP 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Назначение исполнителя",
+      "name": "4. Создание второго заказа без исполнителя — HTTP 201",
       "request": {
-        "method": "PATCH",
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Печать тестовых листов\",\n  \"productTypeId\": 1,\n  \"description\": \"Заказ для проверки отсутствия назначенного исполнителя\"\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Второй заказ создан — HTTP 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set('unassignedOrderId', pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Получение списка заказов — HTTP 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/print-orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Список заказов получен — HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Получение заказа по ID — HTTP 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/print-orders/{{orderId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Заказ получен — HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Несуществующий заказ — HTTP 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/print-orders/999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Несуществующий заказ не найден — HTTP 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Авторизация — ProductionManager",
+      "request": {
+        "method": "POST",
         "header": [
           {
             "key": "Content-Type",
@@ -98,15 +267,99 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"assigneeUserId\": 5\n}"
+          "raw": "{\n  \"login\": \"production\",\n  \"password\": \"Production123!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Авторизация ProductionManager — HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.collectionVariables.set('productionToken', pm.response.json().token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Назначение печатника — HTTP 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{productionToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 2\n}"
         },
         "url": "{{baseUrl}}/api/print-orders/{{orderId}}/assignee"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Печатник назначен — HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Изменение статуса",
+      "name": "10. Назначение на несуществующий заказ — HTTP 404",
       "request": {
         "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{productionToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 2\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders/999999/assignee"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Назначение на несуществующий заказ отклонено — HTTP 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Авторизация — Printer",
+      "request": {
+        "method": "POST",
         "header": [
           {
             "key": "Content-Type",
@@ -115,19 +368,73 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"status\": \"InProgress\"\n}"
+          "raw": "{\n  \"login\": \"printer\",\n  \"password\": \"Printer123!\"\n}"
         },
-        "url": "{{baseUrl}}/api/print-orders/{{orderId}}/status"
-      }
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Авторизация Printer — HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.collectionVariables.set('printerToken', pm.response.json().token);",
+              "}"
+            ]
+          }
+        }
+      ]
     },
     {
-      "name": "Неизвестный статус",
+      "name": "12. Изменение статуса назначенного заказа — HTTP 200",
       "request": {
         "method": "PATCH",
         "header": [
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{printerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders/{{orderId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Статус заказа изменён — HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Неизвестный статус — HTTP 400",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{printerToken}}"
           }
         ],
         "body": {
@@ -135,7 +442,54 @@
           "raw": "{\n  \"status\": \"Waiting\"\n}"
         },
         "url": "{{baseUrl}}/api/print-orders/{{orderId}}/status"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Неизвестный статус отклонён — HTTP 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Начало работы без исполнителя — HTTP 409",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{printerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}"
+        },
+        "url": "{{baseUrl}}/api/print-orders/{{unassignedOrderId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Начало работы без исполнителя отклонено — HTTP 409', function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

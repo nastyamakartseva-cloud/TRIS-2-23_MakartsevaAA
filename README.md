@@ -9,6 +9,8 @@
 
 Система управления заказами на печать тиража для учебной типографии «Принт-Сервис».
 
+**Статус темы:** ждём утверждения. Лабораторные работы приняты, отдельное решение об утверждении темы не получено.
+
 ## Документы проекта
 
 ### Лабораторная работа №1
@@ -194,27 +196,47 @@ Swagger: http://localhost:5000/swagger
 
 ### Настройка базы данных
 
-Необходимо запустить PostgreSQL и создать базу данных проекта.
+1. Запустить PostgreSQL.
+2. Создать базу данных `print_service_ef_lab`.
+3. Установить инструмент Entity Framework Core CLI:
 
-Строка подключения к PostgreSQL и настройки JWT хранятся локально через .NET User Secrets и не публикуются в Git.
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.0
+```
+
+Если инструмент уже установлен, повторно устанавливать его не нужно.
 
 ### Настройка секретов backend
 
-Секреты настраиваются локально в папке `backend` с помощью команды:
+Перейти в папку `backend`:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:Default" "СТРОКА_ПОДКЛЮЧЕНИЯ"
+cd backend
 ```
 
-JWT-ключ, издатель и аудитория также задаются локально через User Secrets. Их значения не следует публиковать в репозитории.
+Настроить локальные секреты через .NET User Secrets:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=print_service_ef_lab;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+
+dotnet user-secrets set "Jwt:Key" "ВАШ_СЛУЧАЙНЫЙ_СЕКРЕТНЫЙ_КЛЮЧ_НЕ_МЕНЕЕ_32_СИМВОЛОВ"
+
+dotnet user-secrets set "Jwt:Issuer" "PrintService"
+
+dotnet user-secrets set "Jwt:Audience" "PrintServiceUsers"
+```
+
+В строке подключения указать имя пользователя и пароль PostgreSQL. JWT-ключ должен быть случайным и секретным. Секреты хранятся локально и не публикуются в Git.
 
 ### Применение миграций
 
-Из папки `backend` выполнить:
+Находясь в папке `backend`, выполнить:
 
 ```powershell
 dotnet ef database update
 ```
+
+Команда создаёт структуру таблиц в базе данных согласно миграциям проекта.
 
 ### Запуск backend
 

@@ -98,12 +98,19 @@ public class PrintOrdersController : ControllerBase
         int id,
         AssignPrintOrderRequest request)
     {
-        var success = await _service.Assign(id, request.AssigneeUserId);
+        var order = await _service.GetById(id);
+
+        if (order == null)
+            return NotFound("Заказ не найден.");
+
+        var success = await _service.Assign(
+            id,
+            request.AssigneeUserId);
 
         if (!success)
-            return BadRequest("Заказ или печатник не найдены.");
+            return NotFound("Печатник не найден.");
 
-        var order = await _service.GetById(id);
+        order = await _service.GetById(id);
 
         return Ok(ToResponse(order!));
     }
@@ -117,7 +124,25 @@ public class PrintOrdersController : ControllerBase
         var order = await _service.GetById(id);
 
         if (order == null)
-            return NotFound();
+            return NotFound("Заказ не найден.");
+
+        var validStatuses = new[]
+        {
+            "New",
+            "InProgress",
+            "Closed",
+            "Cancelled"
+        };
+
+        if (!validStatuses.Contains(request.Status))
+            return BadRequest("Неизвестный статус заказа.");
+
+        if (request.Status == "InProgress" &&
+            order.AssigneeUserId == null)
+        {
+            return Conflict(
+                "Нельзя начать выполнение без назначенного исполнителя.");
+        }
 
         if (order.AssigneeUserId != CurrentUserId)
             return Forbid();
@@ -132,10 +157,13 @@ public class PrintOrdersController : ControllerBase
                 order.Status, out var nextStatuses) ||
             !nextStatuses.Contains(request.Status))
         {
-            return BadRequest("Недопустимый переход статуса заказа.");
+            return Conflict("Недопустимый переход статуса заказа.");
         }
 
-        await _service.ChangeStatus(id, request.Status);
+        var success = await _service.ChangeStatus(id, request.Status);
+
+        if (!success)
+            return Conflict("Не удалось изменить статус заказа.");
 
         order = await _service.GetById(id);
 
