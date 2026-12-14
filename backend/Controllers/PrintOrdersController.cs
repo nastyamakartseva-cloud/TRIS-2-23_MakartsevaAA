@@ -1,12 +1,15 @@
+using System.Security.Claims;
 using backend.Dtos;
 using backend.Models;
 using backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;
 
 [ApiController]
 [Route("api/print-orders")]
+[Authorize]
 public class PrintOrdersController : ControllerBase
 {
     private readonly IPrintOrderService _service;
@@ -20,10 +23,24 @@ public class PrintOrdersController : ControllerBase
         _logger = logger;
     }
 
+    private int CurrentUserId =>
+        int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    private bool IsPrinter =>
+        User.IsInRole("Printer");
+
     [HttpGet]
     public async Task<ActionResult<List<PrintOrderResponse>>> GetAll()
     {
         var orders = await _service.GetAll();
+
+        if (IsPrinter)
+        {
+            orders = orders
+                .Where(x => x.AssigneeUserId == CurrentUserId)
+                .ToList();
+        }
+
         return Ok(orders.Select(ToResponse).ToList());
     }
 
@@ -35,10 +52,14 @@ public class PrintOrdersController : ControllerBase
         if (order == null)
             return NotFound();
 
+        if (IsPrinter && order.AssigneeUserId != CurrentUserId)
+            return Forbid();
+
         return Ok(ToResponse(order));
     }
 
     [HttpPost]
+    [Authorize(Roles = "Manager")]
     public async Task<ActionResult<PrintOrderResponse>> Create(
         CreatePrintOrderRequest request)
     {
@@ -47,7 +68,8 @@ public class PrintOrdersController : ControllerBase
             var order = await _service.Create(
                 request.Title,
                 request.ProductTypeId,
-                request.Description);
+                request.Description,
+                CurrentUserId);
 
             var response = ToResponse(order);
 
@@ -71,6 +93,7 @@ public class PrintOrdersController : ControllerBase
     }
 
     [HttpPatch("{id}/assignee")]
+    [Authorize(Roles = "ProductionManager")]
     public async Task<ActionResult<PrintOrderResponse>> Assign(
         int id,
         AssignPrintOrderRequest request)
@@ -78,7 +101,7 @@ public class PrintOrdersController : ControllerBase
         var success = await _service.Assign(id, request.AssigneeUserId);
 
         if (!success)
-            return NotFound();
+            return BadRequest("Заказ или печатник не найдены.");
 
         var order = await _service.GetById(id);
 
@@ -86,6 +109,7 @@ public class PrintOrdersController : ControllerBase
     }
 
     [HttpPatch("{id}/status")]
+    [Authorize(Roles = "Printer")]
     public async Task<ActionResult<PrintOrderResponse>> ChangeStatus(
         int id,
         ChangePrintOrderStatusRequest request)
@@ -95,19 +119,20 @@ public class PrintOrdersController : ControllerBase
         if (order == null)
             return NotFound();
 
-        var allowedStatuses = new[]
+        if (order.AssigneeUserId != CurrentUserId)
+            return Forbid();
+
+        var allowedTransitions = new Dictionary<string, string[]>
         {
-            "New", "InProgress", "Closed", "Cancelled"
+            ["New"] = new[] { "InProgress", "Cancelled" },
+            ["InProgress"] = new[] { "Closed", "Cancelled" }
         };
 
-        if (!allowedStatuses.Contains(request.Status))
-            return BadRequest("Неизвестный статус заказа.");
-
-        if (request.Status == "InProgress" &&
-            order.AssigneeUserId == null)
+        if (!allowedTransitions.TryGetValue(
+                order.Status, out var nextStatuses) ||
+            !nextStatuses.Contains(request.Status))
         {
-            return Conflict(
-                "Нельзя начать работу без назначенного исполнителя.");
+            return BadRequest("Недопустимый переход статуса заказа.");
         }
 
         await _service.ChangeStatus(id, request.Status);

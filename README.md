@@ -127,3 +127,29 @@ Swagger: http://localhost:5000/swagger
 **Отчёт:** `docs/reports/lab-08.md`
 
 **Коллекция API:** `docs/api-collection/print-orders.postman_collection.json`
+
+## ЛР11. Вход и права
+
+Для аутентификации используется JWT (JSON Web Token).
+
+Проверка токена и прав выполняется на сервере ASP.NET Core.
+
+Пароли хранятся в PostgreSQL в виде хэшей, созданных с помощью ASP.NET Identity PasswordHasher.
+
+Роли:
+- Manager — менеджер типографии;
+- ProductionManager — руководитель производства;
+- Printer — печатник.
+
+Матрица прав: `docs/role-matrix.md`.
+## Учебные учётные записи для ЛР11
+
+Для проверки авторизации используются следующие тестовые пользователи:
+
+| Логин | Пароль | Роль |
+|---|---|---|
+| manager | Manager123! | Manager |
+| printer | Printer123! | Printer |
+| production | Production123! | ProductionManager |
+
+Указанные учётные данные предназначены только для учебного проекта.

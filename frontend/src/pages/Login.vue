@@ -1,3 +1,4 @@
+
 <template>
   <main class="page">
     <h2>Вход в систему</h2>
@@ -24,7 +25,9 @@
         />
       </div>
 
-      <button type="submit">Войти</button>
+      <button type="submit" :disabled="loading">
+        {{ loading ? 'Вход...' : 'Войти' }}
+      </button>
     </form>
 
     <p v-if="message">{{ message }}</p>
@@ -33,13 +36,28 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { loginUser } from '../api/auth.js'
+
+const router = useRouter()
 
 const loginValue = ref('')
 const password = ref('')
 const message = ref('')
+const loading = ref(false)
 
-function login() {
-  message.value = 'Форма входа заполнена. Авторизация будет реализована позже.'
+async function login() {
+  message.value = ''
+  loading.value = true
+
+  try {
+    await loginUser(loginValue.value, password.value)
+    await router.push('/')
+  } catch (error) {
+    message.value = error.message
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -66,5 +84,13 @@ input {
 button {
   padding: 10px 20px;
   cursor: pointer;
+}
+
+button:disabled {
+  cursor: wait;
+}
+
+p {
+  margin-top: 15px;
 }
 </style>

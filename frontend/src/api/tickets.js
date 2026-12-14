@@ -1,33 +1,15 @@
-import {
-  mockGetTickets,
-  mockCreateTicket
-} from './mockTickets.js'
 
-// true — используем mock
-// false — используем настоящий сервер
-const USE_MOCK = true
+import { getToken } from './auth.js'
 
 const API_URL = import.meta.env.VITE_API_BASE_URL
 
-// Обработка ответа mock-сервера
-function handleMockResponse(response) {
-  if (!response.ok) {
-    const error = new Error(response.data.message)
-    error.status = response.status
-    throw error
-  }
-
-  return response.data
-}
-
 // Получение списка заказов
 export async function getTickets() {
-  if (USE_MOCK) {
-    const response = await mockGetTickets()
-    return handleMockResponse(response)
-  }
-
-  const response = await fetch(`${API_URL}/api/print-orders`)
+  const response = await fetch(`${API_URL}/api/print-orders`, {
+    headers: {
+      'Authorization': `Bearer ${getToken()}`
+    }
+  })
 
   if (!response.ok) {
     const error = new Error('Ошибка получения заказов')
@@ -40,15 +22,11 @@ export async function getTickets() {
 
 // Создание заказа
 export async function createTicket(body) {
-  if (USE_MOCK) {
-    const response = await mockCreateTicket(body)
-    return handleMockResponse(response)
-  }
-
   const response = await fetch(`${API_URL}/api/print-orders`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${getToken()}`
     },
     body: JSON.stringify(body)
   })

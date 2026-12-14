@@ -58,6 +58,11 @@ public class AppDbContext : DbContext
                 .HasMaxLength(50)
                 .IsRequired();
 
+            entity.Property(u => u.PasswordHash)
+                .HasColumnName("password_hash")
+                 .HasMaxLength(500)
+                 .IsRequired();
+
             entity.HasIndex(x => x.Login).IsUnique();
 
             entity.HasData(
@@ -66,14 +71,16 @@ public class AppDbContext : DbContext
                     Id = 1,
                     Name = "Анна Смирнова",
                     Login = "manager",
-                    Role = "Manager"
+                    Role = "Manager",
+                    PasswordHash = "",
                 },
                 new AppUser
                 {
                     Id = 2,
                     Name = "Иван Петров",
                     Login = "printer",
-                    Role = "Printer"
+                    Role = "Printer",
+                    PasswordHash = "",
                 }
             );
         });

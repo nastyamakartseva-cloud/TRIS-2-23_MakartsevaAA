@@ -29,7 +29,8 @@ public class PrintOrderService : IPrintOrderService
     public async Task<PrintOrder> Create(
         string title,
         int productTypeId,
-        string description)
+        string description,
+        int createdByUserId)
     {
         var lastNumber = await _context.PrintOrders
             .MaxAsync(x => (int?)x.Number) ?? 1000;
@@ -41,8 +42,10 @@ public class PrintOrderService : IPrintOrderService
             ProductTypeId = productTypeId,
             Description = description,
             Status = "New",
-            CreatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified),
-            CreatedByUserId = 1,
+            CreatedAt = DateTime.SpecifyKind(
+                DateTime.Now,
+                DateTimeKind.Unspecified),
+            CreatedByUserId = createdByUserId,
             AssigneeUserId = null
         };
 
@@ -59,6 +62,13 @@ public class PrintOrderService : IPrintOrderService
         if (order == null)
             return false;
 
+        var printer = await _context.Users
+            .FirstOrDefaultAsync(x =>
+                x.Id == assigneeUserId && x.Role == "Printer");
+
+        if (printer == null)
+            return false;
+
         order.AssigneeUserId = assigneeUserId;
 
         await _context.SaveChangesAsync();
@@ -72,7 +82,8 @@ public class PrintOrderService : IPrintOrderService
         if (order == null)
             return false;
 
-        if (status == "InProgress" && order.AssigneeUserId == null)
+        if (status == "InProgress" &&
+            order.AssigneeUserId == null)
             return false;
 
         order.Status = status;
