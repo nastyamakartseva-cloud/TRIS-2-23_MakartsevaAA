@@ -1,5 +1,9 @@
+
 using backend.Auth;
+using backend.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Controllers;
 
@@ -8,10 +12,14 @@ namespace backend.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private readonly AppDbContext _context;
 
-    public AuthController(AuthService authService)
+    public AuthController(
+        AuthService authService,
+        AppDbContext context)
     {
         _authService = authService;
+        _context = context;
     }
 
     [HttpPost("login")]
@@ -28,5 +36,21 @@ public class AuthController : ControllerBase
         }
 
         return Ok(response);
+    }
+
+    [HttpGet("printers")]
+    [Authorize(Roles = "ProductionManager,Printer")]
+    public async Task<IActionResult> GetPrinters()
+    {
+        var printers = await _context.Users
+            .Where(user => user.Role == "Printer")
+            .Select(user => new
+            {
+                id = user.Id,
+                name = user.Name
+            })
+            .ToListAsync();
+
+        return Ok(printers);
     }
 }
