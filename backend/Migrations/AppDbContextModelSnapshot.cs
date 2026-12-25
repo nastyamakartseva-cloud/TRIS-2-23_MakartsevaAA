@@ -60,6 +60,8 @@ namespace backend.Migrations
                     b.HasIndex("Login")
                         .IsUnique();
 
+                    b.HasIndex("Role");
+
                     b.ToTable("users", (string)null);
 
                     b.HasData(
@@ -78,6 +80,36 @@ namespace backend.Migrations
                             Name = "Иван Петров",
                             PasswordHash = "",
                             Role = "Printer"
+                        });
+                });
+
+            modelBuilder.Entity("backend.Models.OrderStatus", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("statuses", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "New"
+                        },
+                        new
+                        {
+                            Code = "InProgress"
+                        },
+                        new
+                        {
+                            Code = "Closed"
+                        },
+                        new
+                        {
+                            Code = "Cancelled"
                         });
                 });
 
@@ -120,7 +152,8 @@ namespace backend.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
                     b.Property<string>("Title")
@@ -147,8 +180,6 @@ namespace backend.Migrations
                     b.ToTable("print_orders", null, t =>
                         {
                             t.HasCheckConstraint("print_orders_description_check", "char_length(description) BETWEEN 10 AND 500");
-
-                            t.HasCheckConstraint("print_orders_status_check", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
 
                             t.HasCheckConstraint("print_orders_title_check", "char_length(title) BETWEEN 5 AND 80");
                         });
@@ -189,6 +220,41 @@ namespace backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("backend.Models.Role", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "Manager"
+                        },
+                        new
+                        {
+                            Code = "Printer"
+                        },
+                        new
+                        {
+                            Code = "ProductionManager"
+                        });
+                });
+
+            modelBuilder.Entity("backend.Models.AppUser", b =>
+                {
+                    b.HasOne("backend.Models.Role", null)
+                        .WithMany()
+                        .HasForeignKey("Role")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("backend.Models.PrintOrder", b =>
                 {
                     b.HasOne("backend.Models.AppUser", null)
@@ -205,6 +271,12 @@ namespace backend.Migrations
                     b.HasOne("backend.Models.ProductType", null)
                         .WithMany()
                         .HasForeignKey("ProductTypeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.OrderStatus", null)
+                        .WithMany()
+                        .HasForeignKey("Status")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

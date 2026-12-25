@@ -2,14 +2,30 @@
 -- Учебные данные для проекта "Печать тиража"
 
 -- Очистка учебных таблиц перед повторным заполнением
-TRUNCATE TABLE print_orders, product_types, users
+TRUNCATE TABLE print_orders, users, product_types
 RESTART IDENTITY CASCADE;
 
--- Добавление пользователей
-INSERT INTO users (name, login, role)
+-- Добавление справочников ролей и статусов
+INSERT INTO roles (code)
 VALUES
-    ('Анна Смирнова', 'manager', 'Manager'),
-    ('Иван Петров', 'printer', 'Printer');
+    ('Manager'),
+    ('Printer'),
+    ('ProductionManager')
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO statuses (code)
+VALUES
+    ('New'),
+    ('InProgress'),
+    ('Closed'),
+    ('Cancelled')
+ON CONFLICT (code) DO NOTHING;
+
+-- Добавление пользователей
+INSERT INTO users (name, login, role, password_hash)
+VALUES
+    ('Анна Смирнова', 'manager', 'Manager', 'REPLACE_WITH_HASH'),
+    ('Иван Петров', 'printer', 'Printer', 'REPLACE_WITH_HASH');
 
 -- Добавление видов печатных изделий
 INSERT INTO product_types (name)

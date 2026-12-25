@@ -1,0 +1,16 @@
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=5432;Database=print_service_ef_lab;Username=postgres;Password=YOUR_POSTGRES_PASSWORD"
+  },
+  "Jwt": {
+    "Key": "SET_WITH_USER_SECRETS",
+    "Issuer": "PrintService",
+    "Audience": "PrintServiceUsers"
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  }
+}
