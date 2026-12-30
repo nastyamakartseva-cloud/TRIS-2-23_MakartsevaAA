@@ -1,4 +1,3 @@
-
 <template>
   <div class="table-container">
     <h2>Список заказов на печать</h2>
@@ -19,7 +18,7 @@
         <tr v-for="item in items" :key="item.id">
           <td>{{ item.number }}</td>
           <td>{{ item.title }}</td>
-          <td>{{ item.productTypeId }}</td>
+          <td>{{ productTypeName(item.productTypeId) }}</td>
           <td>{{ statusName(item.status) }}</td>
 
           <td>
@@ -120,6 +119,16 @@ const props = defineProps({
 const emit = defineEmits(['assign', 'change-status'])
 
 const selectedPrinters = reactive({})
+
+// Названия видов печатных изделий
+function productTypeName(id) {
+  const names = {
+    1: 'Рекламные буклеты',
+    2: 'Визитки'
+  }
+
+  return names[id] || `Неизвестный вид (${id})`
+}
 
 // Названия статусов
 function statusName(status) {
